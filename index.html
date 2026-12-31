@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A New Year surprise for you</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#ffd66b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;color:#fff;font:17px/1.6 Figtree,system-ui,sans-serif;text-align:center;background:linear-gradient(#1b0f4d,#4a22a0 60%,#8a3fd0) fixed}
+#sky{position:fixed;inset:0;pointer-events:none}
+main{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px 22px}
+h1{font-size:clamp(30px,8vw,54px);line-height:1.15}
+em,.gold{display:block;font-family:'Instrument Serif',Georgia,serif;font-style:italic;color:var(--gold);font-size:1.2em}
+p{max-width:34ch}
+button{font:700 16px Figtree,system-ui,sans-serif;cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.go{background:var(--gold);color:#33185f;padding:13px 28px;border-radius:40px;box-shadow:0 0 28px #ffc44d88}
+.big{font-size:90px;filter:drop-shadow(0 0 28px #ffb347);animation:float 3s ease-in-out infinite}
+.fly{animation:fly 1.6s ease-in forwards}
+.row{display:flex;gap:28px}.row .big{font-size:64px}
+.card{width:min(300px,80vw);min-height:170px;padding:26px;border-radius:8px;background:#fff3d2;color:#4a2a12;font:italic 28px/1.3 'Instrument Serif',Georgia,serif;box-shadow:0 14px 40px #0006}
+.scratch{position:relative;width:min(300px,80vw)}.scratch .card{width:100%;display:grid;place-items:center}
+.scratch canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;touch-action:none;cursor:grab}
+input{width:min(300px,80vw);padding:12px;border-radius:8px;border:0;font:16px Figtree,system-ui,sans-serif}
+@keyframes float{50%{transform:translateY(-14px)}}
+@keyframes fly{to{transform:translateY(-110vh) scale(.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.big{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main id="app" aria-live="polite"></main>
+<script>
+/* ===== EDIT THIS PART ===== */
+const C = {
+  name: "Friend",
+  from: "your best buddy",
+  opening: "A boring “Happy New Year” text? Not for you.",
+  note: "Thank you for every silly joke, every rescue and every chat that went on too long. 2026 was better with you in it. Let’s make 2027 even louder.",
+  ps: "P.S. You still owe me a treat.",
+  wishes: ["May your goals say yes to you", "May your wallet stay happy", "May you laugh till your stomach hurts"],
+  promises: ["I’ll pick up when you call", "I’ll cheer the loudest", "I’ll keep your secrets"],
+  gifts: ["Coupon: one treat, on me", "Coupon: one long walk and gossip", "Coupon: you win one argument"],
+  secret: "You are one of the best parts of my life.",
+  music: "music.mp3" // optional
+};
+/* ========================== */
+const q = new URLSearchParams(location.search);
+C.name = q.get('to') || C.name; C.from = q.get('from') || C.from;
+const app = document.getElementById('app'), music = new Audio(C.music);
+music.loop = true;
+const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const next = (label, fn) => {
+  const b = document.createElement('button');
+  b.className = 'go'; b.textContent = label; b.onclick = fn; app.append(b);
+};
+const show = html => app.innerHTML = html;
+let typer;
+function type(el, text, done) {
+  let i = 0; clearInterval(typer);
+  typer = setInterval(() => {
+    el.textContent = text.slice(0, ++i);
+    if (i >= text.length) { clearInterval(typer); done && done(); }
+  }, 35);
+}
+
+function hello() {
+  show(`<p>From ${esc(C.from)}</p><h1>Happy New Year,<em>${esc(C.name)}</em></h1><p id="t"></p>`);
+  type(t, C.opening, () => next('Open your surprise', () => { music.play().catch(()=>{}); lantern(); }));
+}
+function lantern() {
+  show(`<p>I wrote you something. Tap the lantern.</p><button class="big" aria-label="Release the lantern">🏮</button>`);
+  const b = app.querySelector('button');
+  b.onclick = () => { b.disabled = true; b.classList.add('fly'); burst(); setTimeout(note, 1600); };
+}
+function note() {
+  show(`<h1>A note for you</h1><p id="t"></p>`);
+  type(t, C.note, () => {
+    app.insertAdjacentHTML('beforeend', `<p class="gold">from ${esc(C.from)}</p><p>${esc(C.ps)}</p>`);
+    next('Light the rockets', rockets);
+  });
+}
+function rockets() {
+  show(`<h1 id="w">Tap each rocket</h1><div class="row">${C.wishes.map((_, i) => `<button class="big" data-i="${i}" aria-label="Rocket ${i+1}">🚀</button>`).join('')}</div>`);
+  let left = C.wishes.length;
+  app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    b.disabled = true; b.classList.add('fly'); w.textContent = C.wishes[b.dataset.i];
+    setTimeout(burst, 600);
+    if (!--left) next('See my promises', () => promises(0));
+  });
+}
+function promises(i) {
+  show(`<h1>What I promise you<em>in 2027</em></h1><button class="card">${esc(C.promises[i])}</button><p>Tap the card</p>`);
+  app.querySelector('.card').onclick = () => { burst(); i + 1 < C.promises.length ? promises(i + 1) : toast(); };
+}
+function toast() {
+  show(`<div class="big">🥂</div><h1>My first toast of 2027<em>is to you, ${esc(C.name)}</em></h1>`);
+  burst(); next('Pick your gift', gifts);
+}
+function gifts() {
+  show(`<h1>Choose one box</h1><div class="row">${C.gifts.map((_, i) => `<button class="big" data-i="${i}" aria-label="Gift box ${i+1}">🎁</button>`).join('')}</div>`);
+  app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    show(`<h1>You got</h1><div class="card">${esc(C.gifts[b.dataset.i])}</div><p>Screenshot this and claim it.</p>`);
+    burst(); next('One more secret', scratch);
+  });
+}
+function scratch() {
+  show(`<h1>Scratch to reveal</h1><div class="scratch"><div class="card">${esc(C.secret)}</div><canvas></canvas></div>`);
+  const c = app.querySelector('.scratch canvas'), g = c.getContext('2d');
+  c.width = c.offsetWidth; c.height = c.offsetHeight;
+  g.fillStyle = '#d9a93a'; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-out';
+  c.onpointermove = c.onpointerdown = e => {
+    const r = c.getBoundingClientRect();
+    g.beginPath(); g.arc(e.clientX - r.left, e.clientY - r.top, 24, 0, 7); g.fill();
+  };
+  next('Done reading', cake);
+}
+function cake() {
+  show(`<h1>Make a wish</h1><button class="big" aria-label="Blow out the candle">🎂</button><p>Close your eyes, wish, then tap the cake.</p>`);
+  app.querySelector('button').onclick = finale;
+}
+function finale() {
+  show(`<p>I hope your wish comes true.</p><h1>Happy 2027<em>${esc(C.name)}!</em></h1><p>With love from ${esc(C.from)}</p>`);
+  next('Send a wish back', () => open('https://wa.me/?text=' + encodeURIComponent(`Happy New Year ${C.from}! I loved my surprise 🎆`), '_blank'));
+  next('Play it again', hello);
+  for (let i = 0; i < 6; i++) setTimeout(burst, i * 500);
+}
+function maker() {
+  show(`<h1>Send it to a friend</h1><input id="a" placeholder="Friend’s name" aria-label="Friend’s name"><input id="b" placeholder="Your name" aria-label="Your name"><p id="out"></p>`);
+  next('Share on WhatsApp', () => {
+    if (!a.value.trim() || !b.value.trim()) { out.textContent = 'Enter both names first.'; return; }
+    const link = location.origin + location.pathname + '?' + new URLSearchParams({to: a.value.trim(), from: b.value.trim()});
+    open('https://wa.me/?text=' + encodeURIComponent('I made you something 🎁 ' + link), '_blank');
+  });
+}
+
+/* stars and fireworks */
+const cv = document.getElementById('sky'), x = cv.getContext('2d');
+let W, H, stars = [], sparks = [];
+function size() {
+  W = cv.width = innerWidth; H = cv.height = innerHeight;
+  stars = Array.from({length: 130}, () => [Math.random()*W, Math.random()*H, Math.random()*1.8, Math.random()*6]);
+}
+function burst() {
+  const px = W*(.15 + Math.random()*.7), py = H*(.1 + Math.random()*.4), h = Math.random()*360;
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random()*6.28, v = 1 + Math.random()*4;
+    sparks.push({x: px, y: py, vx: Math.cos(a)*v, vy: Math.sin(a)*v, life: 1, h});
+  }
+}
+function draw(t) {
+  x.clearRect(0, 0, W, H);
+  stars.forEach(([a, b, r, o]) => {
+    x.fillStyle = `rgba(255,240,200,${.5 + .5*Math.sin(t/600 + o)})`;
+    x.beginPath(); x.arc(a, b, r, 0, 7); x.fill();
+  });
+  sparks = sparks.filter(s => s.life > 0);
+  sparks.forEach(s => {
+    s.x += s.vx; s.y += s.vy; s.vy += .04; s.life -= .014;
+    x.fillStyle = `hsla(${s.h},100%,72%,${Math.max(s.life, 0)})`;
+    x.fillRect(s.x, s.y, 3, 3);
+  });
+  requestAnimationFrame(draw);
+}
+addEventListener('resize', size); size(); requestAnimationFrame(draw); q.has('make') ? maker() : hello();
+</script>
+</body>
+</html>
